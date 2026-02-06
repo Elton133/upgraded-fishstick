@@ -20,7 +20,7 @@ export const authOptions: AuthOptions = {
     error: '/404',
   },
 
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXT_PUBLIC_JWT_SECRET,
 
   providers: [
     CredentialsProvider({
