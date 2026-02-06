@@ -2,9 +2,13 @@ import { getCourse, getNote } from '@/actions/courses';
 import { ICourseDetail, ITopicDetail } from '@/types/course';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/app/api/auth/[...nextauth]/options';
-import NoteViewer from '@components/note/note-viewer';
+import dynamic from 'next/dynamic';
 import NoteHeader from '@components/note/note-header';
 import { Metadata } from 'next';
+
+const NoteViewer = dynamic(() => import('@components/note/note-viewer'), {
+  ssr: false,
+});
 
 export const metadata: Metadata = {
   title: 'BSG - Study Guide',

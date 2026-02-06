@@ -6,6 +6,7 @@ import {
   Rect,
   PdfJs,
   RenderPage,
+  Worker,
 } from '@react-pdf-viewer/core';
 import { pageNavigationPlugin } from '@react-pdf-viewer/page-navigation';
 import { bookmarkPlugin } from '@react-pdf-viewer/bookmark';
@@ -125,15 +126,16 @@ export default function NoteViewer({ note }: INoteViewerProps) {
   };
 
   return (
-    <section
-      className={cn(
-        'h-[calc(100vh_-_250px)] max-w-[1100px] mx-auto no-scrollbar py-4',
-        {
-          'hidden md:block': openSidePanel,
-        }
-      )}
-    >
-      <Viewer
+    <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js">
+      <section
+        className={cn(
+          'h-[calc(100vh_-_250px)] max-w-[1100px] mx-auto no-scrollbar py-4',
+          {
+            'hidden md:block': openSidePanel,
+          }
+        )}
+      >
+        <Viewer
         fileUrl={`${process.env.NEXT_PUBLIC_STORAGE_URL}/${note?.pdf}`}
         enableSmoothScroll
         plugins={[
@@ -236,5 +238,6 @@ export default function NoteViewer({ note }: INoteViewerProps) {
         </div>
       </div>
     </section>
+    </Worker>
   );
 }
