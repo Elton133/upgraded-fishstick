@@ -4,8 +4,8 @@ export default function NoteLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <main className={"w-full"}>
-      <div className={""}>{children}</div>
-    </main>
+      <main className={"w-full"}>
+        <div className={""}>{children}</div>
+      </main>
   );
 }

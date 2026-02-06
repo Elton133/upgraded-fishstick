@@ -1,16 +1,15 @@
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import { AuthOptions } from 'next-auth';
+import type { AuthOptions } from 'next-auth';
 import axiosInstance from '@/lib/axios';
-import { cookies } from 'next/headers';
 import { IUser } from '@/types/user';
-import { getUserSession } from '@/actions/auth';
 
 export const authOptions: AuthOptions = {
   session: {
     strategy: 'jwt',
     maxAge: 24 * 60 * 60,
   },
+
   jwt: {
     maxAge: 24 * 60 * 60,
   },
@@ -20,7 +19,9 @@ export const authOptions: AuthOptions = {
     signOut: '/logout',
     error: '/404',
   },
+
   secret: process.env.NEXT_PUBLIC_JWT_SECRET,
+
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -28,7 +29,8 @@ export const authOptions: AuthOptions = {
         email: {},
         password: {},
       },
-      async authorize(credentials, req) {
+
+      async authorize(credentials) {
         try {
           const res = await axiosInstance.post(
             '/api/auth/login',
@@ -61,55 +63,53 @@ export const authOptions: AuthOptions = {
           // console.log(error);
           throw new Error(error?.response.data.message);
         }
-        return null;
       },
     }),
+
     GoogleProvider({
-      clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID! || '',
-      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET! || '',
-      profile(profile) {
-        return {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-        };
-      },
+      clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET || '',
     }),
   ],
+
   callbacks: {
+    async jwt({ token, user, trigger, session }) {
+      // Initial login
+      if (user) {
+        token.user = user;
+        token.accessToken = (user as any).accessToken;
+      }
+
+      // Session updates
+      if (trigger === 'update' && session?.user) {
+        token.user = session.user;
+      }
+
+      return token;
+    },
+
     async session({ session, token }) {
-      const user: IUser = token?.user as IUser;
-      session.user = {
-        firstName: user.fname,
-        id: user?.id + '',
-        lastName: user.lname,
-        verified: user.email_verified_at,
-        name: `${user.fname} ${user.lname}`,
-        image: user.avatar,
-        email: user.email,
-        createdAt: user.created_at,
-      };
+      const user = token.user as IUser;
+
+      if (user) {
+        session.user = {
+          id: user.id + '',
+          firstName: user.fname,
+          lastName: user.lname,
+          name: `${user.fname} ${user.lname}`,
+          email: user.email,
+          image: user.avatar,
+          verified: user.email_verified_at,
+          createdAt: user.created_at,
+        } as any;
+
+        (session as any).accessToken = token.accessToken;
+      }
+
       return session;
     },
 
-    async jwt({ token, user, session, trigger }) {
-      const res = await getUserSession();
-      if (res?.error?.status === 401) {
-        return {};
-      }
-      if (trigger === 'update' && session.user) {
-        token.user = session.user;
-        return token;
-      }
-      token = { ...token, ...user };
-      return token;
-    },
-    async signIn({ account, profile, user }) {
-      // console.log({ user });
-      // if (!user?.user?.email_verified_at) {
-      //   return redirect('/verify-email');
-      // }
+    async signIn() {
       return true;
     },
   },

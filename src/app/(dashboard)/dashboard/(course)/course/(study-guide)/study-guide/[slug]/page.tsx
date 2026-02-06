@@ -12,6 +12,10 @@ const NoteViewer = dynamic(
   { ssr: false }
 );
 
+const NoteViewer = dynamic(() => import('@components/note/note-viewer'), {
+  ssr: false,
+});
+
 export const metadata: Metadata = {
   title: 'BSG - Study Guide',
   description:
