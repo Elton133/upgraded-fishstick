@@ -1,10 +1,14 @@
 import FAQSection from '@/components/landing-page/faq';
-import Hero from '@components/landing-page/hero';
+import dynamic from 'next/dynamic';
 import Explore from '@components/landing-page/explore';
 import ExploreTest from '@components/landing-page/explore-test';
 import Pricing from '@components/landing-page/pricing';
 import JoinUsSection from '@components/landing-page/join-us-section';
 import Footer from '@components/landing-page/footer';
+
+const Hero = dynamic(() => import('@components/landing-page/hero'), {
+  ssr: false,
+});
 
 export default function Home() {
   return (
