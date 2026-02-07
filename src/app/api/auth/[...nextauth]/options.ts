@@ -13,7 +13,7 @@ export const authOptions: AuthOptions = {
   jwt: {
     maxAge: 24 * 60 * 60,
   },
-
+  useSecureCookies: process.env.NODE_ENV === 'production',
   pages: {
     signIn: '/login',
     signOut: '/logout',
@@ -32,17 +32,36 @@ export const authOptions: AuthOptions = {
 
       async authorize(credentials) {
         try {
-          const res = await axiosInstance.post('/api/auth/login', credentials);
-
-          if (!res.data) return null;
-
-          // Return ONLY data you want embedded in the JWT
-          return {
-            ...res.data.user,
-            accessToken: res.data.token,
-          };
-        } catch (error: any) {
-          throw new Error(error?.response?.data?.message || 'Login failed');
+          const res = await axiosInstance.post(
+            '/api/auth/login',
+            credentials
+          );
+          if (res.status) {
+            // console.log(res.data)
+            cookies().set('__bsg_session', res.data.token, {
+              expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              httpOnly: true,
+              secure: process.env.NODE_ENV === 'production',
+              sameSite: 'lax',
+              path: '/',
+            });
+            cookies().set(
+              '__verified',
+              res.data.user.email_verified_at,
+              {
+                expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                path: '/',
+              }
+            );
+            return res.data;
+          }
+        } catch (error) {
+          // @ts-ignore
+          // console.log(error);
+          throw new Error(error?.response.data.message);
         }
       },
     }),
