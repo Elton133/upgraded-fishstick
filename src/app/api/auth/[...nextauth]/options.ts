@@ -165,7 +165,6 @@ export const authOptions: AuthOptions = {
       },
     }),
 
-    // @ts-expect-error - Type mismatch due to pnpm dependency resolution, but works at runtime
     GoogleProvider({
       clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
       clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET ?? '',
