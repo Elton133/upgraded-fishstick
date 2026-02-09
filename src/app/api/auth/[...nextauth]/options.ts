@@ -138,7 +138,7 @@ export const authOptions: AuthOptions = {
     error: '/404',
   },
 
-  secret: process.env.NEXT_PUBLIC_JWT_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || process.env.NEXT_PUBLIC_JWT_SECRET,
 
   providers: [
     CredentialsProvider({
@@ -165,7 +165,7 @@ export const authOptions: AuthOptions = {
       },
     }),
 
-   
+    // @ts-expect-error - Type mismatch due to pnpm dependency resolution, but works at runtime
     GoogleProvider({
       clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
       clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET ?? '',
