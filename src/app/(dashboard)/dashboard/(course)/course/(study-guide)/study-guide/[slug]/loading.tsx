@@ -3,7 +3,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function StudyGuideLoading() {
   return (
     <section className="w-full">
-      {/* Note Header */}
       <div className="bg-white border-b">
         <div className="max-w-screen-xl mx-auto px-4 py-4">
           <div className="flex justify-between items-center">

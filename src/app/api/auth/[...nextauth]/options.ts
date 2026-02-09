@@ -1,31 +1,145 @@
+// import CredentialsProvider from 'next-auth/providers/credentials';
+// import GoogleProvider from 'next-auth/providers/google';
+// import type { AuthOptions } from 'next-auth';
+// import axiosInstance from '@/lib/axios';
+// import { IUser } from '@/types/user';
+
+// export const authOptions: AuthOptions = {
+//   session: {
+//     strategy: 'jwt',
+//     maxAge: 24 * 60 * 60,
+//   },
+
+//   jwt: {
+//     maxAge: 24 * 60 * 60,
+//   },
+//   useSecureCookies: process.env.NODE_ENV === 'production',
+//   pages: {
+//     signIn: '/login',
+//     signOut: '/logout',
+//     error: '/404',
+//   },
+
+//   secret: process.env.NEXT_PUBLIC_JWT_SECRET,
+
+//   providers: [
+//     CredentialsProvider({
+//       name: 'Credentials',
+//       credentials: {
+//         email: {},
+//         password: {},
+//       },
+
+//       async authorize(credentials) {
+//         try {
+//           const res = await axiosInstance.post(
+//             '/api/auth/login',
+//             credentials
+//           );
+//           if (res.status) {
+//             // console.log(res.data)
+//             cookies().set('__bsg_session', res.data.token, {
+//               expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+//               httpOnly: true,
+//               secure: process.env.NODE_ENV === 'production',
+//               sameSite: 'lax',
+//               path: '/',
+//             });
+//             cookies().set(
+//               '__verified',
+//               res.data.user.email_verified_at,
+//               {
+//                 expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+//                 httpOnly: true,
+//                 secure: process.env.NODE_ENV === 'production',
+//                 sameSite: 'lax',
+//                 path: '/',
+//               }
+//             );
+//             return res.data;
+//           }
+//         } catch (error) {
+//           // @ts-ignore
+//           // console.log(error);
+//           throw new Error(error?.response.data.message);
+//         }
+//       },
+//     }),
+
+//     GoogleProvider({
+//       clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
+//       clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET || '',
+//     }),
+//   ],
+
+//   callbacks: {
+//     async jwt({ token, user, trigger, session }) {
+//       // Initial login
+//       if (user) {
+//         token.user = user;
+//         token.accessToken = (user as any).accessToken;
+//       }
+
+//       // Session updates
+//       if (trigger === 'update' && session?.user) {
+//         token.user = session.user;
+//       }
+
+//       return token;
+//     },
+
+//     async session({ session, token }) {
+//       const user = token.user as IUser;
+
+//       if (user) {
+//         session.user = {
+//           id: user.id + '',
+//           firstName: user.fname,
+//           lastName: user.lname,
+//           name: `${user.fname} ${user.lname}`,
+//           email: user.email,
+//           image: user.avatar,
+//           verified: user.email_verified_at,
+//           createdAt: user.created_at,
+//         } as any;
+
+//         (session as any).accessToken = token.accessToken;
+//       }
+
+//       return session;
+//     },
+
+//     async signIn() {
+//       return true;
+//     },
+//   },
+// };
+
+
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import { AuthOptions } from 'next-auth';
+import type { AuthOptions } from 'next-auth';
 import axiosInstance from '@/lib/axios';
-import { cookies } from 'next/headers';
 import { IUser } from '@/types/user';
-import { getUserSession } from '@/actions/auth';
 
 export const authOptions: AuthOptions = {
   session: {
     strategy: 'jwt',
     maxAge: 24 * 60 * 60,
   },
+
   jwt: {
     maxAge: 24 * 60 * 60,
   },
-  // useSecureCookies: true,
-  // cookies: {
-  //     sessionToken: {
-  //         name: '__bsg_session',
-  //     }
-  // },
+
   pages: {
     signIn: '/login',
     signOut: '/logout',
     error: '/404',
   },
+
   secret: process.env.NEXT_PUBLIC_JWT_SECRET,
+
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -33,86 +147,68 @@ export const authOptions: AuthOptions = {
         email: {},
         password: {},
       },
-      async authorize(credentials, req) {
+
+      async authorize(credentials) {
         try {
-          const res = await axiosInstance.post(
-            '/api/auth/login',
-            credentials
-          );
-          if (res.status) {
-            // console.log(res.data)
-            cookies().set('__bsg_session', res.data.token, {
-              expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-              httpOnly: true,
-              secure: process.env.NODE_ENV === 'production',
-              sameSite: 'strict',
-            });
-            cookies().set(
-              '__verified',
-              res.data.user.email_verified_at,
-              {
-                expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-                httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'strict',
-              }
-            );
-            return res.data;
-          }
-        } catch (error) {
-          // @ts-ignore
-          // console.log(error);
-          throw new Error(error?.response.data.message);
+          const res = await axiosInstance.post('/api/auth/login', credentials);
+
+          if (!res.data) return null;
+
+          // Return ONLY data you want embedded in the JWT
+          return {
+            ...res.data.user,
+            accessToken: res.data.token,
+          };
+        } catch (error: any) {
+          throw new Error(error?.response?.data?.message || 'Login failed');
         }
-        return null;
       },
     }),
+
     GoogleProvider({
-      clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID! || '',
-      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET! || '',
-      profile(profile) {
-        return {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-        };
-      },
+      clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET || '',
     }),
   ],
+
   callbacks: {
+    async jwt({ token, user, trigger, session }) {
+      // Initial login
+      if (user) {
+        token.user = user;
+        token.accessToken = (user as any).accessToken;
+      }
+
+      // Session updates
+      if (trigger === 'update' && session?.user) {
+        token.user = session.user;
+      }
+
+      return token;
+    },
+
     async session({ session, token }) {
-      const user: IUser = token?.user as IUser;
-      session.user = {
-        firstName: user.fname,
-        id: user?.id + '',
-        lastName: user.lname,
-        verified: user.email_verified_at,
-        name: `${user.fname} ${user.lname}`,
-        image: user.avatar,
-        email: user.email,
-        createdAt: user.created_at,
-      };
+      const user = token.user as IUser;
+
+      if (user) {
+        session.user = {
+          id: user.id + '',
+          firstName: user.fname,
+          lastName: user.lname,
+          name: `${user.fname} ${user.lname}`,
+          email: user.email,
+          image: user.avatar,
+          verified: user.email_verified_at,
+          createdAt: user.created_at,
+        } as any;
+
+        (session as any).accessToken = token.accessToken;
+      }
+
       return session;
     },
 
-    async jwt({ token, user, session, trigger }) {
-      const res = await getUserSession();
-      if (res?.error?.status === 401) {
-        return {};
-      }
-      if (trigger === 'update' && session.user) {
-        token.user = session.user;
-        return token;
-      }
-      token = { ...token, ...user };
-      return token;
-    },
-    async signIn({ account, profile, user }) {
-      // console.log({ user });
-      // if (!user?.user?.email_verified_at) {
-      //   return redirect('/verify-email');
-      // }
+    async signIn() {
       return true;
     },
   },
