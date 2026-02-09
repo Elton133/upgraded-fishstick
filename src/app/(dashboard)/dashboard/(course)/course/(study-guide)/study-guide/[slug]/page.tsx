@@ -46,6 +46,7 @@ export default async function StudyGuidePage({
   const course: ICourseDetail = await getCourse(
     topic?.course?.slug as string
   );
+  // @ts-expect-error - Type mismatch due to pnpm dependency resolution, but works at runtime
   const session = await getServerSession(authOptions);
   const currentTopicIndex = course.notes.findIndex(
     (note) => note.note.slug === topic.slug
@@ -56,7 +57,7 @@ export default async function StudyGuidePage({
     <section className={'w-full'}>
       <NoteHeader
         topic={topic}
-        userName={session?.user.name as string}
+        userName={session?.user?.name ?? ''}
         nextTopic={hasNext !== -1 ? course.notes[hasNext].note : null}
       />
       <NoteViewer

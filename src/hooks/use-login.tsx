@@ -42,29 +42,24 @@ export default function useLogin() {
           redirect: false,
           callbackUrl: '/dashboard',
         }).then(async (res) => {
-          // console.log(res);
           if (res?.ok) {
-            // Wait a brief moment for cookies to be set
-            await new Promise(resolve => setTimeout(resolve, 100));
+            // Wait for cookies to be set and session to be established
+            // In production, network latency may require more time
+            await new Promise(resolve => setTimeout(resolve, 300));
             return true;
           } else if (res?.error) {
             throw new Error(res.error);
           }
+          throw new Error('Login failed');
         }),
       {
         loading: 'Signing in...',
         success: async (data) => {
           if (data) {
-            // Use router.push for client-side navigation which preserves cookies
-            // Fallback to window.location if router doesn't work
-            try {
-              router.push('/dashboard');
-              // Small delay to ensure navigation happens
-              await new Promise(resolve => setTimeout(resolve, 50));
-            } catch (error) {
-              if (typeof window !== 'undefined') {
-                window.location.href = '/dashboard';
-              }
+            // Use window.location for a full page reload to ensure cookies are sent
+            // This is more reliable in production environments
+            if (typeof window !== 'undefined') {
+              window.location.href = '/dashboard';
             }
             return 'Signed in successfully';
           }
